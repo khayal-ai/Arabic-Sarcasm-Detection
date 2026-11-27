@@ -1,6 +1,7 @@
 # Arabic Sarcasm Detection
 
 Detecting sarcasm in Arabic tweets with classical NLP methods.
+
 Course project for **ARTI 452 – Natural Language Processing**.
 
 ## Overview
@@ -32,9 +33,6 @@ We use the **[ArSarcasm](https://github.com/iabufarha/ArSarcasm)** dataset (Abu 
 The dataset is **imbalanced**: only about 16% of tweets are sarcastic. Because of this, we report precision, recall and F1-score alongside accuracy.
 
 > The dataset is not included in this repository. Download it from the [official repository](https://github.com/iabufarha/ArSarcasm) and place it in `data/`.
-
-
-> The dataset is not included in this repository. Download it from the source above and place it in `data/`.
 
 ## Methodology
 
