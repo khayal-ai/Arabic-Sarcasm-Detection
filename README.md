@@ -55,7 +55,9 @@ We use the **[ArSarcasm-v2](https://github.com/iabufarha/ArSarcasm-v2)** dataset
 - Tuned on the development set over feature set, `C` and `class_weight`
 - **Selected:** word+char features, `C = 1.0`, `class_weight = 'balanced'`
 
-### 3. Model 2: Fine-tuned AraBERT
+### 3. Model 2: AraBERT-Sarcasm (Fine-tuned AraBERT)
+- **Base model:** [`aubmindlab/bert-base-arabertv02`](https://huggingface.co/aubmindlab/bert-base-arabertv02)
+- **Fine-tuned model:** `AraBERT-Sarcasm`, saved to `models/arabert/`
 - AraBERT preprocessing (emojis kept), subword tokens up to 128
 - 2-class classification head, fine-tuned for up to 3 epochs; embeddings and the lower 6 of 12 layers frozen; dropout, weight decay and label smoothing to reduce overfitting
 - Tuned on the development set over learning rate and `class_weight`, with early stopping
@@ -69,7 +71,7 @@ Test set results (3,000 tweets, threshold 0.5):
 |-------|----------|----------|---------------------|------------------|--------------|
 | Majority-class baseline | 0.726 | 0.421 | 0.000 | 0.000 | 0.000 |
 | TF-IDF + Logistic Regression | 0.707 | 0.664 | 0.474 | **0.641** | 0.545 |
-| **Fine-tuned AraBERT** | **0.777** | **0.719** | **0.592** | 0.591 | **0.591** |
+| **AraBERT-Sarcasm (fine-tuned AraBERT)** | **0.777** | **0.719** | **0.592** | 0.591 | **0.591** |
 
 ### Key Findings
 
