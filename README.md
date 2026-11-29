@@ -11,58 +11,73 @@ Sarcasm is hard to detect because the literal meaning of a sentence is often the
 This project compares two approaches to Arabic sarcasm detection:
 
 1. **TF-IDF + Logistic Regression**, a classical, lightweight baseline
-2. **Fine-tuned AraBERT**, a pretrained Arabic transformer model
+2. **Fine-tuned AraBERT** (`aubmindlab/bert-base-arabertv02`), a pretrained Arabic transformer model
 
-We evaluate both models on the same data and compare how well each one separates sarcastic from non-sarcastic tweets.
+Both models are trained on the same data and evaluated on the same test set.
 
 ## Objectives
 
-- Clean and normalize Arabic tweet text
+- Clean the tweet text and remove duplicates and data leakage
 - Build a baseline classifier using TF-IDF features and Logistic Regression
 - Fine-tune a pretrained AraBERT model for sarcasm detection
 - Evaluate both models with the same metrics and compare their performance
-- Analyze the strengths, weaknesses and errors of each approach
+- Analyze errors by sentiment and dialect
 
 ## Dataset
 
-We use the **[ArSarcasm](https://github.com/iabufarha/ArSarcasm)** dataset (Abu Farha & Magdy, 2020), an Arabic sarcasm detection dataset built from two existing Arabic sentiment datasets, SemEval 2017 and ASTD. The authors added sarcasm and dialect labels to the original tweets.
+We use the **[ArSarcasm-v2](https://github.com/iabufarha/ArSarcasm-v2)** dataset from the WANLP 2021 Shared Task on Sarcasm and Sentiment Detection in Arabic. Every tweet is labeled for sarcasm, sentiment and dialect.
 
-| Property | Value |
-|----------|-------|
-| Total tweets | 10,547 |
-| Sarcastic | 1,682 (16%) |
-| Non-sarcastic | 8,865 (84%) |
-| Training set | 8,437 tweets |
-| Test set | 2,110 tweets |
-| Dialects | MSA, Egyptian, Levantine, Gulf, Maghrebi |
-| Other labels | Sentiment (positive / negative / neutral) |
+| Split | Tweets | Non-sarcastic | Sarcastic |
+|-------|--------|---------------|-----------|
+| Official training set | 12,548 | 10,380 | 2,168 (17.3%) |
+| Official test set | 3,000 | 2,179 | 821 (27.4%) |
+| **Total** | **15,548** | **12,559** | **2,989** |
 
-The dataset is **imbalanced**: only about 16% of tweets are sarcastic. Because of this, we report precision, recall and F1-score alongside accuracy.
+- **Dialects:** MSA, Egyptian, Gulf, Levantine, Maghrebi
+- **Input:** the tweet text only. Sentiment and dialect labels are **not** used as model inputs; they are used only for error analysis.
+- The dataset is **imbalanced**, so we use **macro F1** as the main metric.
 
-> The dataset is not included in this repository. Download it from the [official repository](https://github.com/iabufarha/ArSarcasm) and place it in `data/`.
+> The dataset is not included in this repository. Download it from the [official repository](https://github.com/iabufarha/ArSarcasm-v2) and place the files in the project folder.
+
+**Citation:** Abu Farha, I., Zaghouani, W., & Magdy, W. (2021). *Overview of the WANLP 2021 Shared Task on Sarcasm and Sentiment Detection in Arabic.* In Proceedings of the Sixth Arabic Natural Language Processing Workshop (WANLP 2021).
 
 ## Methodology
 
 ### 1. Data Preparation
-Remove URLs, mentions, hashtag symbols, emojis and diacritics; normalize Arabic letters (e.g. أ/إ/آ → ا, ة → ه, ى → ي); tokenize. Both models use the same train/test split so the comparison is fair.
+- Normalize Unicode and whitespace and remove invisible characters, **keeping emojis and punctuation** because they often signal sarcasm
+- Remove training tweets that also appear in the test set (data leakage), duplicates with conflicting labels, and remaining duplicates
+- Split the cleaned training data into **80% training (9,968)** and **20% development (2,493)**, stratified by label (`random_state=42`)
+- The official test set (3,000 tweets) is used **only once** for final evaluation
 
 ### 2. Model 1: TF-IDF + Logistic Regression
-- Convert tweets into TF-IDF vectors (word and/or character n-grams)
-- Train a Logistic Regression classifier on the vectors
+- Light normalization: URLs/mentions → `URL`/`USER`, unify Alef forms, remove tatweel and diacritics
+- Features: word unigrams + bigrams combined with character 2–5-grams
+- Tuned on the development set over feature set, `C` and `class_weight`
+- **Selected:** word+char features, `C = 1.0`, `class_weight = 'balanced'`
 
 ### 3. Model 2: Fine-tuned AraBERT
-- Tokenize tweets with the AraBERT tokenizer
-- Fine-tune the pretrained AraBERT model with a classification head for sarcasm detection
-
-### 4. Evaluation and Comparison
-Evaluate both models on the test set using accuracy, precision, recall, F1-score and confusion matrices, then compare the results.
+- AraBERT preprocessing (emojis kept), subword tokens up to 128
+- 2-class classification head, fine-tuned for up to 3 epochs; embeddings and the lower 6 of 12 layers frozen; dropout, weight decay and label smoothing to reduce overfitting
+- Tuned on the development set over learning rate and `class_weight`, with early stopping
+- **Selected:** learning rate `3e-5`, no class weighting
 
 ## Results
 
-| Model | Accuracy | Precision | Recall | F1-score |
-|-------|----------|-----------|--------|----------|
-| TF-IDF + Logistic Regression | | | | |
-| Fine-tuned AraBERT | | | | |
+Test set results (3,000 tweets, threshold 0.5):
+
+| Model | Accuracy | Macro F1 | Sarcastic Precision | Sarcastic Recall | Sarcastic F1 |
+|-------|----------|----------|---------------------|------------------|--------------|
+| Majority-class baseline | 0.726 | 0.421 | 0.000 | 0.000 | 0.000 |
+| TF-IDF + Logistic Regression | 0.707 | 0.664 | 0.474 | **0.641** | 0.545 |
+| **Fine-tuned AraBERT** | **0.777** | **0.719** | **0.592** | 0.591 | **0.591** |
+
+### Key Findings
+
+- **AraBERT performs best overall**, improving macro F1 from 0.664 to 0.719 and accuracy from 0.707 to 0.777.
+- **TF-IDF + LR catches more sarcasm** (recall 0.641 vs 0.591), but it produces many more false alarms. Its false-positive rate on negative non-sarcastic tweets is 42%, compared with 27% for AraBERT.
+- **By dialect**, AraBERT has a higher macro F1 than TF-IDF + LR on MSA, Gulf and Egyptian tweets.
+- **By sentiment**, AraBERT has a higher macro F1 in every sentiment group. Both models find neutral sarcasm harder to detect than negative sarcasm.
+- **Both models struggle** with sarcasm that needs world knowledge or context, such as political jokes and impossible dates.
 
 ## Team Members
 
